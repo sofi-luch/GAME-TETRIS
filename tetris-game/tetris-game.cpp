@@ -90,8 +90,11 @@ int main() {
 
   vector<string> board(HEIGHT_SCREEN, string(WIDTH_SCREEN, ' '));
   int lines = 0;
+  char nextName = randomShape();
   while (true) {
-    char name = randomShape();
+    //char name = randomShape();
+    //The shown figure will become the current one.
+    char name = nextName;      
     int rotation = 0;
     Cells cells = SHAPES[name][rotation];
     int x = WIDTH_SCREEN / 2 - 2;
