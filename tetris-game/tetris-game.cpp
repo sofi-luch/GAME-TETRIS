@@ -133,9 +133,14 @@ int main() {
         cells = newCells;
       }
 
+      //Instant reset: the same check as for a regular step down.
+      if (cmd == "drop")
+          while (fits(board, cells, xCurrentFigure, yCurrentFigure + 1)) ++y;
+
       if (fits(board, cells, xCurrentFigure, yCurrentFigure + 1)) {
         ++yCurrentFigure;
       }
+
       else {
         lockPiece(board, cells, xCurrentFigure, yCurrentFigure);
         auto [newBoard, cleared] = clearRows(board);
