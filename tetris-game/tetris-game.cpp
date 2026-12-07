@@ -24,19 +24,19 @@ map<char, vector<Cells>> SHAPES = {
         {{1, 0}, {2, 0}, {2, 1}, {2, 2}},{{2, 1}, {0, 2}, {1, 2}, {2, 2}}}},
 };
 
-bool fits(const vector<string>& board, const Cells& cells, int x, int y) {
+bool fits(const vector<string>& board, const Cells& cells, int xFalingFigure, int yFalingFigure) {
   //Is it possible to place the pieces on the board at position (x, y)?
-  for (const auto& [dx, dy] : cells) {
-    int new_x = x + dx, new_y = y + dy;
-    if (new_x < 0 || new_x >= WIDTH_SCREEN || new_y >= HEIGHT_SCREEN) return false;
-    if (new_y >= 0 && board[new_y][new_x] != ' ') return false;
+  for (const auto& [xCellShifts, yCellShifts] : cells) {
+    int new_xFalingFigure = xFalingFigure + xCellShifts, new_yFalingFigure = yFalingFigure + yCellShifts;
+    if (new_xFalingFigure < 0 || new_xFalingFigure >= WIDTH_SCREEN || new_yFalingFigure >= HEIGHT_SCREEN) return false;
+    if (new_yFalingFigure >= 0 && board[new_yFalingFigure][new_xFalingFigure] != ' ') return false;
   }
   return true;
 }
 
-void lockPiece(vector<string>& board, const Cells& cells, int x, int y) {
+void lockPiece(vector<string>& board, const Cells& cells, int xFalingFigure, int yFalingFigure) {
   //Secure the piece on the field.
-  for (const auto& [dx, dy] : cells) board[y + dy][x + dx] = '#';
+  for (const auto& [xCellShifts, yCellShifts] : cells) board[yFalingFigure + yCellShifts][xFalingFigure + xCellShifts] = '#';
 }
 
 pair<vector<string>, int> clearRows(const vector<string>& board) {
@@ -59,10 +59,10 @@ string trimLower(string s) {
   return s;
 }
 
-vector<string> draw(const vector<string>& board, const Cells& cells, int x, int y) {
+vector<string> draw(const vector<string>& board, const Cells& cells, int xFalingFigure, int yFalingFigure) {
   //A copy of the field with a falling piece placed over the fixed cells.
   vector<string> canvas = board;
-  for (const auto& [dx, dy] : cells) canvas[y + dy][x + dx] = '*';
+  for (const auto& [xCellShifts, yCellShifts] : cells) canvas[yFalingFigure + yCellShifts][xFalingFigure + xCellShifts] = '*';
   return canvas;
 }
 
@@ -74,9 +74,9 @@ void show(const vector<string>& board, int lines, char nextName = 0) {
   if (nextName != 0) {
     const Cells& cells = SHAPES[nextName][0];
     int rows = 0;
-    for (const auto& [dx, dy] : cells) rows = max(rows, dy + 1);
+    for (const auto& [xCellShifts, yCellShifts] : cells) rows = max(rows, yCellShifts + 1);
     vector<string> mini(rows, string(4, ' '));
-    for (const auto& [dx, dy] : cells) mini[dy][dx] = '*';
+    for (const auto& [xCellShifts, yCellShifts] : cells) mini[yCellShifts][xCellShifts] = '*';
     cout << "Next: " << nextName << "\n";
     for (const auto& row : mini) cout << row << "\n";
   }
@@ -97,47 +97,47 @@ int main() {
     char name = nextName;      
     int rotation = 0;
     Cells cells = SHAPES[name][rotation];
-    int x = WIDTH_SCREEN / 2 - 2;
-    int y = 0;
-    if (!fits(board, cells, x, y)) {
+    int xCurrentFigure = WIDTH_SCREEN / 2 - 2;
+    int yCurrentFigure = 0;
+    if (!fits(board, cells, xCurrentFigure, yCurrentFigure)) {
       show(board, lines);
       cout << "The game is over!\n";
       break;
     }
 
     while (true) {
-      show(draw(board, cells, x, y), lines);
+      show(draw(board, cells, xCurrentFigure, yCurrentFigure), lines);
       cout << "Command (left/right/rotate/skip): ";
       string raw;
       if (!getline(cin, raw)) return 0;
       string cmd = trimLower(raw);
 
-      int newX = x, newRot = rotation;
+      int newXCurrentFigure = xCurrentFigure, newRot = rotation;
       if (cmd == "left" || cmd == "a") {
-        newX -= 1;
+        newXCurrentFigure -= 1;
       }
       else if (cmd == "right" || cmd == "d") {
-        newX += 1;
+        newXCurrentFigure += 1;
       }
       else if (cmd == "rotate" || cmd == "r") {
         newRot = (rotation + 1) % static_cast<int>(SHAPES[name].size());
       }
-      else if (cmd == "exit" || cmd == "quit") {
+      else if (cmd == "skip" || cmd == "e") {
         return 0;
       }
 
       Cells newCells = SHAPES[name][newRot];
-      if (fits(board, newCells, newX, y)) {
-        x = newX;
+      if (fits(board, newCells, newXCurrentFigure, yCurrentFigure)) {
+        xCurrentFigure = newXCurrentFigure;
         rotation = newRot;
         cells = newCells;
       }
 
-      if (fits(board, cells, x, y + 1)) {
-        ++y;
+      if (fits(board, cells, xCurrentFigure, yCurrentFigure + 1)) {
+        ++yCurrentFigure;
       }
       else {
-        lockPiece(board, cells, x, y);
+        lockPiece(board, cells, xCurrentFigure, yCurrentFigure);
         auto [newBoard, cleared] = clearRows(board);
         board = newBoard;
         lines += cleared;
